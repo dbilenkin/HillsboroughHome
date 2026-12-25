@@ -5,7 +5,7 @@ const V={front:{eye:[5.4,.4,2.05],face:180,hw:85,lo:-58,hi:30},side:{eye:[7.6,5.
 export const gain={value:3},soft={value:1}   // soft 0: true brightness, used when the rooms photograph their own reflections
 function mat(v,t,near){const q=V[v];return new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:!!near,depthWrite:!near,uniforms:{t:{value:t},e:{value:B(...q.eye)},a:{value:new THREE.Vector4(q.face*rad,q.hw*rad,q.lo*rad,q.hi*rad)},g:gain,so:soft},
   vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:`uniform sampler2D t;uniform vec3 e;uniform vec4 a;uniform float g,so;varying vec3 w;void main(){vec3 d=normalize(w-e);float s=sin(a.x),c=cos(a.x);float x=d.x*c+d.z*s,y=d.x*s-d.z*c;/* x to the right, y ahead */
+  fragmentShader:`uniform sampler2D t;uniform vec3 e;uniform vec4 a;uniform float g,so;varying vec3 w;void main(){${v==='side'?'if(cameraPosition.x<9.3){float k_=(9.3-cameraPosition.x)/(w.x-cameraPosition.x);if(cameraPosition.z+(w.z-cameraPosition.z)*k_>.95)discard;}/* seen through the front window: the street picture has this part */':''}vec3 d=normalize(w-e);float s=sin(a.x),c=cos(a.x);float x=d.x*c+d.z*s,y=d.x*s-d.z*c;/* x to the right, y ahead */
     vec2 u=vec2(atan(x,y)/a.y*.5+.5,(asin(d.y)-a.z)/(a.w-a.z));${v==='side'?'if(u.x<.002||u.x>.998)discard;':''}u=clamp(u,.0005,.9995);vec2 gx=dFdx(u),gy=dFdy(u);if(abs(gx.x)>.4)gx.x=0.;if(abs(gy.x)>.4)gy.x=0.;vec4 k=textureGrad(t,u,gx,gy);${near?'if(k.a<.02)discard;':''}
     vec3 q_=k.rgb*2.*g;float l_=dot(q_,vec3(.3,.59,.11));q_*=l_>.9&&so>.5?(.9+(1.-exp(-(l_-.9)*.55))*1.1)/l_:1.;gl_FragColor=vec4(q_,${near?'k.a':'1.'});#include <tonemapping_fragment>
 #include <colorspace_fragment>
