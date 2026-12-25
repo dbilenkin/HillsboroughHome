@@ -13,8 +13,9 @@ function mat(v,t,near){const q=V[v];return new THREE.ShaderMaterial({side:THREE.
 const quad=(...p)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p.flatMap(q=>B(...q).toArray()),3));g.setIndex([0,1,2,0,2,3]);return g}
 function ground(x0,x1,y0,y1,h,n=24){const p=[],ix=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*j/n;p.push(...B(x,y,h(x,y)).toArray())}for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*(n+1)+i;ix.push(q,q+1,q+n+2,q,q+n+2,q+n+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);return g}
 const H=(x,y)=>{const k=v=>Math.max(0,Math.min(1,v));return -.35*k((-y-2)/14)+.45*k((-y-31)/10)-.9*k((y-20)/60)}
+const again=async(f,n=4)=>{for(let i=1;;i++)try{return await f()}catch(e){if(i>=n)throw e;await new Promise(r=>setTimeout(r,i*800))}}
 export async function addOutside(S,url,ani=8){
-  const tl=new THREE.TextureLoader(),T=n=>tl.loadAsync(url+n).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ani;return t}),G=new THREE.Group();G.name='outside'
+  const tl=new THREE.TextureLoader(),T=n=>again(()=>tl.loadAsync(url+n)).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ani;return t}),G=new THREE.Group();G.name='outside'
   const [f,tr,bu,sd,bk,dk]=await Promise.all(['out_front.webp','out_tree.webp','out_bush.webp','out_side.webp','out_back.webp','out_deck.webp'].map(T));const add=(g,m,o=0)=>{const q=new THREE.Mesh(g,m);q.renderOrder=o;q.frustumCulled=false;(m.userData.deck?OUT:IN).add(q)}
   const IN=new THREE.Group(),OUT=new THREE.Group();G.add(IN,OUT);G.userData.IN=IN;G.userData.OUT=OUT;OUT.visible=false
   const F=mat('front',f),K=mat('back',bk),D=mat('side',sd)
