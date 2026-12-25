@@ -4,7 +4,7 @@ A walk through the first floor of 178 Beekman Lane, Hillsborough, NJ, as it was 
 
 **https://dbilenkin.github.io/HillsboroughHome/**
 
-- Computer: drag to look, arrow keys or W A S D to walk, Shift to go faster, keys 1 to 9 for the rooms.
+- Computer: drag to look, arrow keys or W A S D to walk, Shift to go faster, keys 1 to 9 for the rooms, 0 for the front yard. You start on the front lawn; the front door is open.
 - Phone: drag to look, the round stick to walk, Rooms to jump.
 
 To run it locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000. Add `?phone` to see the phone version on a computer.
