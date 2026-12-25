@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>178 Beekman Lane</title>
+<style>html,body{margin:0;height:100%;background:#1b1714;overflow:hidden;overscroll-behavior:none;font-family:Georgia,serif;color:#f4ecdf;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;touch-action:none}#s{position:fixed;inset:0;z-index:5;display:grid;place-items:center;text-align:center;padding:0 24px;background:rgba(20,16,13,.55);cursor:pointer}#s.off{display:none}
+h1{font-weight:400;font-size:40px;margin:0 0 8px}p{font-size:18px;margin:4px 0;opacity:.9}#joy,#rooms,#list{display:none}
+.ph #joy{display:block;position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(244,236,223,.16);border:1.5px solid rgba(244,236,223,.45);touch-action:none}
+#joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(244,236,223,.6)}
+.ph #rooms{display:block;position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom))}
+button{font:17px Georgia,serif;color:#f4ecdf;background:rgba(27,23,20,.72);border:1px solid rgba(244,236,223,.35);border-radius:22px;padding:11px 20px;min-height:44px;touch-action:manipulation}
+#list.on{display:flex;flex-direction:column;gap:6px;position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));max-height:calc(100% - 110px);overflow:auto;touch-action:pan-y}#list button{flex:none;text-align:right}
+@media(max-height:480px){#list.on{flex-flow:row wrap;justify-content:flex-end;max-width:65%}}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head><body>
+<div id="s"><div><h1>178 Beekman Lane</h1><p id="m">Opening the house…</p><div id="how"><p>Drag to look around. Arrow keys or W A S D to walk. Shift to go faster.</p><p>Go up the stairs, or out to the deck. Keys 1 to 9 jump from room to room.</p></div></div></div>
+<div id="joy"><i></i></div><button id="rooms">Rooms</button><div id="list"></div><script type="module" src="./main.js"></script></body></html>
