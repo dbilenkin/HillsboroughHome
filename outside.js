@@ -1,7 +1,7 @@
 // The view through the windows: pictures of the yard and street (outside.py) thrown from their eye point onto simple shapes at the true distances, so near things slide against far ones as you walk
 import * as THREE from 'three'
 const B=(x,y,z)=>new THREE.Vector3(x,z,-y),rad=Math.PI/180
-const V={front:{eye:[5.4,.4,2.05],face:180,hw:85,lo:-58,hi:30},side:{eye:[7.6,5.4,2.05],face:90,hw:80,lo:-50,hi:38},back:{eye:[-1.5,10.6,2.0],face:0,hw:88,lo:-42,hi:30},deck:{eye:[-4.8,14.8,1.9],face:0,hw:180,lo:-60,hi:90},street:{eye:[-.3,-7,1.35],face:180,hw:180,lo:-60,hi:90}}
+const V={front:{eye:[5.4,.4,2.05],face:180,hw:85,lo:-58,hi:30},side:{eye:[7.6,5.4,2.05],face:90,hw:80,lo:-50,hi:38},back:{eye:[-1.5,10.6,1.71],face:0,hw:88,lo:-42,hi:30},deck:{eye:[-4.8,14.8,1.9],face:0,hw:180,lo:-60,hi:90},street:{eye:[-.3,-7,1.35],face:180,hw:180,lo:-60,hi:90}}
 // the houses near enough to need a solid shape: x from, x to, y front, y back, eaves, ridge (above the ground), 1 = roof sloping on all four sides
 export const HS=[[17.3,28.6,1.5,12.2,5.9,8.45,1],[-32.7,-20.3,.4,9.0,5.78,8.28],[-38.3,-32.75,1.7,8.4,3.08,5.08],[-57.0,-45.0,.4,9.0,5.78,8.28],[-62.6,-57.05,1.7,8.4,3.08,5.08],[39.8,52.2,.4,9.0,5.78,8.28],[52.25,57.8,1.7,8.4,3.08,5.08]]
 export const gain={value:3},soft={value:1}   // soft 0: true brightness, used when the rooms photograph their own reflections

@@ -13,10 +13,12 @@ const DET={curly_teddy_natural:{k:1.1,n:1.5,s:1,r:1},poly_wool_herringbone:{k:.5
 const walls=[],DV=AS+'det/',PROBES=[];let info
 const cache={},det=(u,srgb)=>cache[u]??=again(()=>tl.loadAsync(DV+u)).then(t=>{t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PH?4:16;t.flipY=false;return t})
 // each room reflects itself: its box (two corners) and the point its picture is taken from
-const ROOMS={main:[[1.9,-1,.45],[9.14,7,4.6],[5.6,3.0,2.0]],entry:[[-1.6,1.4,.45],[2.0,7,5.2],[.3,4.6,2.0]],dining:[[3.95,7.05,.45],[9.2,11.4,2.9],[6.7,9.3,1.9]],kitchen:[[-3.4,7.05,.45],[3.85,11.4,2.9],[.6,9.3,1.9]],sunken:[[-10,4,.1],[-3.5,11.4,2.9],[-6.6,8.2,1.6]],yard:[[-45,11.5,-.3],[45,70,40],[-4.8,14.4,1.8]],street:[[-75,-41,-.4],[85,14,45],[.6,-7.5,1.6]]}
+const ROOMS={main:[[1.9,-1,.45],[9.14,7,4.6],[5.6,3.0,2.0]],entry:[[-1.6,1.4,.45],[2.0,7,5.2],[.3,4.6,2.0]],dining:[[4.36,7.05,.45],[9.2,11.4,2.9],[6.7,9.3,1.9]],kitchen:[[-3.4,7.05,.45],[4.24,11.4,2.9],[.6,9.3,1.9]],sunken:[[-10,4,.1],[-3.5,11.4,2.9],[-6.6,8.2,1.6]],yard:[[-45,11.5,-.3],[45,70,40],[-4.8,14.4,1.8]],street:[[-75,-41,-.4],[85,14,45],[.6,-7.5,1.6]]}
 const boxes={};for(const k in ROOMS){const [a,b,c]=ROOMS[k];boxes[k]={boxA:{value:B(...a).min(B(...b))},boxB:{value:B(...a).max(B(...b))},boxC:{value:B(...c)}}}
 const ROOM={stairs:'entry',dining:'dining',kitchen:'kitchen',sunken:'sunken',deck:'yard',front:'street',hip:'street',yard:'street'},roomOf=g=>ROOM[g]||'main',uBox=boxes.main
 const CUT=new THREE.Plane().setFromCoplanarPoints(B(9.72,12,3.98),B(9.72,-1.72,3.98),B(6.9,5.2,7.19));if(CUT.normal.y>0)CUT.negate();const CUT0=CUT.constant
+// indoors, the outside shell is left out of the stairwell, where its roof edge came through under the ceiling (removed only where all five planes agree)
+const P_=(x,y,z,c)=>new THREE.Plane(new THREE.Vector3(x,z,-y),c),WELL=[P_(-1,0,0,-1.75),P_(1,0,0,-2.1),P_(0,-1,0,1.36),P_(0,0,1,-6.6),P_(0,0,-1,5.8)],WELL0=WELL[0].constant
 async function material(name,g,t){
   const [kn,...dr]=name.replace('k_','').split('.')[0].split('_'),dn=dr.join('_'),k=LOOK[kn]||LOOK.matte,d=dn==='wall'&&kn!=='matte'?{...DET.wall,n:.05,r:undefined}:DET[dn]
   const clip=OUTG.has(g)||g==='deck'?null:[CUT],far_=OUTG.has(g);if(k.l){const m=new THREE.MeshBasicMaterial({color:0xfffaf0,side:THREE.DoubleSide,clippingPlanes:clip});if(far_)m.color.multiplyScalar(1.5);return m}
@@ -34,14 +36,14 @@ async function material(name,g,t){
     // reflections come from the room itself, corrected for where you stand, and are dark where the light is dark
     f=f.replace('#include <envmap_physical_pars_fragment>',THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );','reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );{vec3 a_=(boxA-vW)/reflectVec,b_=(boxB-vW)/reflectVec,c_=max(a_,b_);float t_=min(min(c_.x,c_.y),c_.z);if(all(greaterThan(vW,boxA-.3))&&all(lessThan(vW,boxB+.3))&&t_>0.)reflectVec=normalize(vW+reflectVec*t_-boxC);}'))
     f=f.replace('#include <aomap_fragment>',`#include <aomap_fragment>\nfloat lg_=dot(lit,vec3(.3,.55,.15))*LG;reflectedLight.indirectSpecular*=${k.m?'mix(.35,1.,smoothstep(0.,.3,lg_))':'smoothstep(0.,.35,lg_)'};${k.m?'':`reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(min(.9,lg_*${lim.toFixed(2)}+.004)));`}`)
-    s.fragmentShader=f};m.customProgramCacheKey=()=>[kn,dn,g==='deck',g==='front',far_].join();m.userData.room=roomOf(g);return m
+    s.fragmentShader=f};m.customProgramCacheKey=()=>[kn,dn,g==='deck',g==='front',far_].join();m.userData.room=roomOf(g);if(g==='front'){m.clippingPlanes=WELL;m.clipIntersection=true}return m
 }
 // outside on the deck the all-round picture of the yard takes over, and the window panes mirror it
 let OG=null,ENV=null,GL=[],isOut=null
 // two outside walls were baked a little too low and showed at a ceiling (family room, stairwell): lift their lower edges. box: x0,x1,y0,y1,z0,z1 -> z
 const LIFT={deck:[-9.6,-1.1,6.9,7.02,2.95,3.05,3.34],front:[-1.65,2,1.5,7,6.2,6.385,6.41]};
 function lift(s,[x0,x1,y0,y1,z0,z1,z]){s.updateMatrixWorld(true);const v=new THREE.Vector3();s.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,q=o.matrixWorld.clone().invert();let n=0;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.x>x0&&v.x<x1&&-v.z>y0&&-v.z<y1&&v.y>z0&&v.y<z1){v.y=z;v.applyMatrix4(q);p.setXYZ(i,v.x,v.y,v.z);n++}}if(n)p.needsUpdate=true})}
-const HIP=[];function side(o){if(!OG||isOut===o)return;isOut=o;const u=OG.userData;u.OUT.visible=o==='deck';u.IN.visible=o==='in';u.FR.visible=o==='front';for(const h of HIP)h.visible=o!=='in';CUT.constant=o!=='in'?CUT0:1e4;const e=o==='deck'?'yard':'street';for(const m of GL)if(ENV[o!=='in'?e:m.userData.room]){m.envMap=ENV[o!=='in'?e:m.userData.room];m.envMapIntensity=o!=='in'||m.userData.room==='yard'||m.userData.room==='street'?.55:3}}
+const HIP=[];function side(o){if(!OG||isOut===o)return;isOut=o;const u=OG.userData;u.OUT.visible=o==='deck';u.IN.visible=o==='in';u.FR.visible=o==='front';for(const h of HIP)h.visible=o!=='in';CUT.constant=o!=='in'?CUT0:1e4;WELL[0].constant=o!=='in'?1e4:WELL0;const e=o==='deck'?'yard':'street';for(const m of GL)if(ENV[o!=='in'?e:m.userData.room]){m.envMap=ENV[o!=='in'?e:m.userData.room];m.envMapIntensity=o!=='in'||m.userData.room==='yard'||m.userData.room==='street'?.55:3}}
 const zone=(x,y)=>y>11.55?'deck':y<-1.05||y<1.2&&x<1.95?'front':'in'
 const uRO={value:new THREE.Vector2(+(Q.get('ra')||1.8),+(Q.get('rb')||.30))}   // bright light eases off instead of burning out
 const uSID={value:new THREE.Vector3(.72,.80,.92)}
@@ -99,14 +101,14 @@ const BUSH=[[-.92,-1.75,.36],[-1.08,-3.05,.34],[-.95,-.3,.42],[-1.15,-4.05,.3],[
 // the stairs up: ramps and floors by their own measures (mk_room.py: flight, landing, loft), a hand's width in from the rails
 const RI=.204/.27,LZ_=1.674,BZ=3.53;
 function stair(x,y){const o=[];if(x>-.52&&x<.17&&y>2.45&&y<4.02)o.push(Math.min(LZ_,.45+(4.0-y)*RI+.1));if(x>-1.52&&x<.12&&y>1.72&&y<2.66)o.push(LZ_);if(x>-1.52&&x<-.92&&y>2.6&&y<5.1)o.push(Math.min(BZ,LZ_+(y-2.65)*RI+.1))
-  if(x>-1.52&&y<6.76&&(y>5.03||x<-.92&&y>4.75)&&x<3.1&&y>5.05+(x-2.1)*.843)o.push(BZ);return o}
+  if(x>-6.1&&x<=-1.4&&y>5.50&&y<6.71)o.push(BZ);if(x>-1.52&&y<6.76&&(y>5.03||x<-.92&&y>4.75)&&x<3.1&&y>5.05+(x-2.1)*.843)o.push(BZ);return o}
 const up=(x,y)=>{let b=null;for(const h of stair(x,y))if(Math.abs(h-ground)<.36&&(b===null||Math.abs(h-ground)<Math.abs(b-ground)))b=h;return b}
 const ok=(x,z)=>{if(SAM&&ground<1.2&&((x-DOG[0])/DOG[2])**2+((-z-DOG[1])/DOG[3])**2<1)return false;if(up(x,-z)!==null)return true;if(ground>1.2)return false;if(z>1.05){if(z>14||x<-7.9||x>9)return false;for(const b of BUSH)if(Math.hypot(x-b[0],z+b[1])<b[2]+.14)return false}if(z<-15.6){for(const b of POST)if(Math.hypot(x-b[0],z+b[1])<b[2]+.14)return false;if(Math.abs(x-NET[0])<.22&&-z>NET[1]&&-z<NET[2])return false;if(((x-5.6)/2.4)**2+((z+33.6)/1.55)**2<1)return false}for(let k=0;k<12;k++){const a=k*Math.PI/6,h=at(x+Math.cos(a)*.2,-z+Math.sin(a)*.2);if(h===null||h>ground+.42||h<ground-.5)return false}return true}
 let slow=0,vel=new THREE.Vector3(),last=performance.now(),n=0,t0=last
 function step(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y,s=(keys.d?1:0)-(keys.a?1:0)+joy.x,tr=(keys.arrowleft?1:0)-(keys.arrowright?1:0);st.yaw+=tr*1.7*dt
   SAM?.step(now/1000,cam,R);const w=new THREE.Vector3(-Math.sin(st.yaw)*f+Math.cos(st.yaw)*s,0,-Math.cos(st.yaw)*f-Math.sin(st.yaw)*s);if(w.lengthSq())w.multiplyScalar(Math.min(1,w.length())/w.length()*(keys.shift?3.2:1.7));vel.lerp(w,1-Math.exp(-dt*9))
-  if(vel.lengthSq()>1e-4)for(const a of['x','z']){const n=st.p.clone();n[a]+=vel[a]*dt;if(ok(n.x,n.z)||!ok(st.p.x,st.p.z))st.p[a]=n[a];else{const o=a==='x'?'z':'x';let free=0;for(const q of[.03,-.03,.06,-.06,.10,-.10]){const m=n.clone();m[o]+=q;if(ok(m.x,m.z)){st.p[a]=n[a];st.p[o]+=Math.sign(q)*Math.min(Math.abs(q),1.2*dt+.01);free=1;break}}if(!free)vel[a]=0}}
+  if(vel.lengthSq()>1e-4)for(const a of['x','z']){const n=st.p.clone();n[a]+=vel[a]*dt;if(ok(n.x,n.z)||!ok(st.p.x,st.p.z))st.p[a]=n[a];else{const o=a==='x'?'z':'x';let free=0;for(const q of[.03,-.03,.06,-.06,.10,-.10]){const m=n.clone();m[o]+=q;if(ok(m.x,m.z)){const e=n.clone();e[o]+=Math.sign(q)*Math.min(Math.abs(q),1.2*dt+.01);if(!ok(e.x,e.z)){e[a]=st.p[a];if(!ok(e.x,e.z))continue}st.p[a]=e[a];st.p[o]=e[o];free=1;break}}if(!free)vel[a]=0}}
   const g=up(st.p.x,-st.p.z)??at(st.p.x,-st.p.z);if(g!==null&&Math.abs(g-ground)<.45)ground=g;st.p.y+=(ground+EYE-st.p.y)*(1-Math.exp(-dt*9))
   side(zone(st.p.x,-st.p.z));if(window.BLM)BLM.strength=isOut==='front'?.03:.10;cam.position.copy(st.p);cam.rotation.set(st.pitch,st.yaw,0,'YXZ');fin.uniforms.t.value=now%97;meter(now);EX.now+=(EX.want-EX.now)*(1-Math.exp(-dt*1.6));R.toneMappingExposure=EX.base*EX.now;EC.render();n++;if(now-t0>1000){window.fps=Math.round(n*1000/(now-t0));if(PH&&now-t0<2500){slow=window.fps<26?slow+1:0;if(slow>3&&PR>1){PR=Math.max(1,PR-.3);slow=0;size()}}n=0;t0=now}requestAnimationFrame(step)
 }
