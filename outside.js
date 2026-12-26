@@ -29,7 +29,7 @@ function blades(img,R,few){
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{g:gain},vertexShader:'attribute vec3 col;attribute float up;varying vec3 c;void main(){vec3 p=position;float d=distance(p,cameraPosition);p.y-=up*smoothstep(5.,11.,d)+up*.0;c=col;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:`uniform float g;varying vec3 c;void main(){gl_FragColor=vec4(c*2.*g,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-}`}));m.frustumCulled=false;return m}
+}`}));m.userData.grass=1;m.frustumCulled=false;return m}
 // trees, tall grass and the fence stand by themselves: each its own picture, turned toward you, so nothing smears over the lawn
 function cards(t,J){const P=[],U=[],C=[],W=[],I=[];const put=(c,x,y,s)=>{const [a,b,d,e]=c.u,n=P.length/3,z=H(x,y)+(y>11?-.02:0)+c.z;for(const [i,j] of[[-1,0],[1,0],[1,1],[-1,1]]){P.push(x,z+j*c.h,-y);U.push(i<0?a:d,j?e:b);C.push(i*c.w/2);W.push(s)}I.push(n,n+1,n+2,n,n+2,n+3)}
   for(const c of J){if(c.strip)for(let m=-4;m<5;m++)put({...c,w:c.w+.02,u:m&1?[c.u[2],c.u[1],c.u[0],c.u[3]]:c.u},c.x+m*c.w,c.y,1);else put(c,c.x,c.y,0)}
