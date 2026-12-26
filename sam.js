@@ -14,7 +14,7 @@ export async function addSam(S,url,PH,LG,envOf,VR=false){
   // Blender world = (7.75 - left, 1.85 + forward, .452 + up); three = (x, z, -y)
   root.matrix.set(0,-1,0,7.75, 0,0,1,.452, -1,0,0,-1.85, 0,0,0,1);root.updateMatrixWorld(true);S.add(root)
   const toL=root.matrixWorld.clone().invert(),U={T:{value:0},HQ:{value:new THREE.Vector4(0,0,0,1)},PV:{value:new THREE.Vector3(...info.head.pivot)},BR:{value:new THREE.Vector3()},LG,gm:{value:1},IM:{value:toL}}
-  const N=PH?info.np:info.n,most=VR?26000/N:1,row=341,w=row*PTS,h=Math.ceil(N/row),D=new Uint16Array(w*h*4);D.set(new Uint16Array(fur,0,N*PTS*4));const tx=new THREE.DataTexture(D,w,h,THREE.RGBAIntegerFormat,THREE.UnsignedShortType);tx.internalFormat='RGBA16UI';tx.minFilter=tx.magFilter=THREE.NearestFilter;tx.needsUpdate=true
+  const N=PH?info.np:info.n,most=VR?VR/N:1,row=341,w=row*PTS,h=Math.ceil(N/row),D=new Uint16Array(w*h*4);D.set(new Uint16Array(fur,0,N*PTS*4));const tx=new THREE.DataTexture(D,w,h,THREE.RGBAIntegerFormat,THREE.UnsignedShortType);tx.internalFormat='RGBA16UI';tx.minFilter=tx.magFilter=THREE.NearestFilter;tx.needsUpdate=true
   const seg=VR?3:PH?4:PTS-1,pos=[],idx=[];for(let j=0;j<=seg;j++){const k=j*(PTS-1)/seg;pos.push(-1,k,0,1,k,0);if(j<seg){const a=j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.instanceCount=N
   const sun=new THREE.Vector3(...info.sun),sL=new THREE.Vector3(sun.y,-sun.x,sun.z).normalize()   // world -> his own axes

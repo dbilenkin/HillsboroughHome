@@ -1,6 +1,8 @@
 // The house in a headset. Left stick walks, right stick turns, hold the trigger to point at a spot and let go to stand there, any other button opens the list of rooms
 import * as THREE from 'three'
 export const HEADSET=/OculusBrowser|Quest/i.test(navigator.userAgent)
+// a Quest 2 (or older) has about half the drawing power of a 3: a slightly smaller picture, a thinner coat on the dog, grass only out front
+export const SMALL=/Quest( 2)?[;)]/.test(navigator.userAgent)||/[?&]q2/.test(location.search)
 // the headset draws straight to its own screens, so the last touch of colour the page adds afterwards is folded into each surface here
 export function grade(){THREE.ShaderChunk.colorspace_fragment+=`
 #ifdef TONE_MAPPING
@@ -60,9 +62,9 @@ export function addVR(H){   // H: what main.js lends: R,S,cam,st,EX,SAM,okAt,flo
   // the list of rooms: a card that hangs in the air
   const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;const x2=cv.getContext('2d'),ct=new THREE.CanvasTexture(cv);ct.colorSpace=THREE.SRGBColorSpace;const card=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthTest:false,toneMapped:false}));card.renderOrder=950;card.visible=false;S.add(card)
   const BT=[...LIST.map(([t,i],k)=>({t,x:40+(k%2)*480,y:330+Math.floor(k/2)*100,w:464,h:88,f:()=>go(i)})),{t:'Sit / stand',x:40,y:850,w:464,h:88,f:()=>{lift=lift?0:Math.max(.05,1.55-head);shut()}},{t:'Close',x:520,y:850,w:464,h:88,f:()=>shut()}];let hot=-1,drawn=null
-  const paint=()=>{const k=hot+(hands?'h':'c');if(k===drawn)return;drawn=k;x2.clearRect(0,0,1024,1024);x2.fillStyle='rgba(27,23,20,.94)';x2.beginPath();x2.roundRect(0,0,1024,980,44);x2.fill();x2.fillStyle='#f4ecdf';x2.textAlign='center';x2.font='64px Georgia,serif';x2.fillText('178 Beekman Lane',512,92);x2.font='33px Georgia,serif';x2.fillStyle='#d8cbb8'
+  const paint=()=>{const k=hot+(hands?'h':'c')+(T.fps||'');if(k===drawn)return;drawn=k;x2.clearRect(0,0,1024,1024);x2.fillStyle='rgba(27,23,20,.94)';x2.beginPath();x2.roundRect(0,0,1024,980,44);x2.fill();x2.fillStyle='#f4ecdf';x2.textAlign='center';x2.font='64px Georgia,serif';x2.fillText('178 Beekman Lane',512,92);x2.font='33px Georgia,serif';x2.fillStyle='#d8cbb8'
     ;(hands?['Pinch with your right hand and hold, point at the floor,','let go to stand there. Pinch with your left for this list.','Or pick a place:']:['Left stick: walk.  Right stick: turn.  A or X: this list.','Hold the trigger, point at the floor, let go to stand there.','Or pick a place:']).forEach((t,i)=>x2.fillText(t,512,160+i*50))
-    x2.font='38px Georgia,serif';BT.forEach((b,i)=>{x2.fillStyle=i===hot?'#a5532f':'rgba(244,236,223,.13)';x2.beginPath();x2.roundRect(b.x,b.y,b.w,b.h,22);x2.fill();x2.fillStyle='#f4ecdf';x2.fillText(b.t,b.x+b.w/2,b.y+57)});ct.needsUpdate=true}
+    x2.font='38px Georgia,serif';BT.forEach((b,i)=>{x2.fillStyle=i===hot?'#a5532f':'rgba(244,236,223,.13)';x2.beginPath();x2.roundRect(b.x,b.y,b.w,b.h,22);x2.fill();x2.fillStyle='#f4ecdf';x2.fillText(b.t,b.x+b.w/2,b.y+57)});if(T.fps){x2.font='32px Georgia,serif';x2.fillStyle='#b5a793';x2.fillText('Smoothness '+T.fps+' of 72',512,966)}ct.needsUpdate=true}
   let hands=false,lift=0,head=1.6,yaw=0,gy=0,on=false,fresh=0,last=new THREE.Vector3(),safe=new THREE.Vector3(),turned=false,sess=null;const vel=new THREE.Vector3(),P=st.p,Y=new THREE.Vector3(0,1,0)
   const shut=()=>{card.visible=false;hot=-1},open=()=>{const f=new THREE.Vector3(0,0,-1).applyQuaternion(face);f.y=0;f.normalize();card.position.copy(P).addScaledVector(f,1.25);card.position.y=P.y-.08;card.lookAt(P.x,P.y-.08,P.z);card.visible=true;hot=-1;drawn=null;paint()}
   const face=new THREE.Quaternion(),go=i=>{shut();cut(()=>{const [a,b]=H.jumps[i],d=B(...b).sub(B(...a));P.copy(B(...a));H.setG(a[2]-1.6);gy=a[2]-1.6;const h=new THREE.Vector3(0,0,-1).applyQuaternion(lq);yaw=Math.atan2(-d.x,-d.z)-Math.atan2(-h.x,-h.z);vel.set(0,0,0);free();safe.copy(P)})}
@@ -92,12 +94,12 @@ export function addVR(H){   // H: what main.js lends: R,S,cam,st,EX,SAM,okAt,flo
     for(const q of C)if(q.aim&&!card.visible)aim(q)
     if(card.visible){let hit=-1;for(const q of C){q.ray.visible=!!q.src;q.c.getWorldPosition(o);q.c.getWorldDirection(d).negate();rc.set(o,d);const i=rc.intersectObject(card)[0];if(i){const x=i.uv.x*1024,y=(1-i.uv.y)*1024,k=BT.findIndex(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h);if(k>=0)hit=k;q.ray.scale.z=i.distance}else q.ray.scale.z=1.6}hot=hit;paint();if(P.distanceTo(card.position)>2.6)shut()}else for(const q of C)q.ray.visible=false
     H.side(H.zone(P.x,-P.z));H.see?.at(P.x,-P.z,H.getG()>1.2);const rm=room(P.x,-P.z,H.getG());ex+=(LIGHT[rm]-ex)*(1-Math.exp(-dt*1.6));R.toneMappingExposure=EX.base*ex
-    if(H.SAM){const hide=rm==='kitchen'||rm==='sunken'||rm==='deck';H.SAM.step(now/1000,{position:P,fov:96},{domElement:{height:1700},vr:1});const to=o.set(7.6,.7,-1.7).sub(P);if(hide||to.length()>1.3&&to.normalize().dot(d.set(0,0,-1).applyQuaternion(face))<.45)H.SAM.root.visible=false}const gr=T.lv<2&&(rm==='front'||rm==='main'||rm==='deck');if(gr!==grown)H.grass(grown=gr)
+    if(H.SAM){const hide=rm==='kitchen'||rm==='sunken'||rm==='deck';H.SAM.step(now/1000,{position:P,fov:96},{domElement:{height:1700},vr:1});const to=o.set(7.6,.7,-1.7).sub(P);if(hide||to.length()>1.3&&to.normalize().dot(d.set(0,0,-1).applyQuaternion(face))<.45)H.SAM.root.visible=false}const gr=T.lv<2&&(rm==='front'||!SMALL&&(rm==='main'||rm==='deck'));if(gr!==grown)H.grass(grown=gr)
     R.render(S,cam)
     // too slow for this headset? sharpness at the edges goes first, then the grass; the picture itself is made a little smaller the next time
     T.n++;T.t+=dt;if(T.t>2){T.fps=Math.round(T.n/T.t);if(T.fps<64)T.slow++;else T.slow=0;if(T.slow>1&&T.lv<3){T.lv++;T.slow=0;if(T.lv===1)R.xr.setFoveation(1);if(T.lv===3)try{localStorage.setItem('vrs',Math.max(.6,scale-.15))}catch{}}T.n=T.t=0}
   }}
-  let scale=1;const start=async()=>{if(sess)return;const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','layers']});sess=s;try{scale=+localStorage.getItem('vrs')||1}catch{}
+  let scale=SMALL?.85:1;const start=async()=>{if(sess)return;const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','layers']});sess=s;try{scale=+localStorage.getItem('vrs')||(SMALL?.85:1)}catch{}
     R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');R.xr.setFramebufferScaleFactor(scale);rig.add(cam);cam.add(F);cam.position.set(0,0,0);cam.rotation.set(0,0,0);s.addEventListener('end',()=>{on=false;sess=null;R.xr.enabled=false;S.add(cam);cam.remove(F);S.remove(cam);shut();ring.visible=arc.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);H.see?.all();grown=null;H.grass(true);H.SAM&&H.SAM.vr?.(0);H.back()})
-    H.SAM&&H.SAM.vr?.(1);await R.xr.setSession(s);R.xr.setFoveation(.5);if(s.updateTargetFrameRate&&s.supportedFrameRates?.includes?.(72))s.updateTargetFrameRate(72).catch(()=>{});T.lv=T.slow=T.n=T.t=0;fresh=12;on=true}
+    H.SAM&&H.SAM.vr?.(1);await R.xr.setSession(s);R.xr.setFoveation(SMALL?1:.5);if(s.updateTargetFrameRate&&s.supportedFrameRates?.includes?.(72))s.updateTargetFrameRate(72).catch(()=>{});T.lv=T.slow=T.n=T.t=0;fresh=12;on=true}
   api.start=start;return api}
